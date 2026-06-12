@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  nama      String
+  password  String
+  role      String   @default("RT")
+  rt        String?
+  rw        String?
+  dusun     String?
+  createdAt DateTime @default(now())
+
+  verifikasiPembayaran Pembayaran[] @relation("AdminVerifikasi")
+  pembayaranDibuat     Pembayaran[] @relation("PetugasPembayaran")
+}
+
+model ObjekPajak {
+  id             Int    @id @default(autoincrement())
+  nop            String @unique
+  namaWajibPajak String
+  alamat         String
+  dusun          String
+  rw             String
+  rt             String
+  luasTanah      Float
+  luasBangunan   Float
+  njopBumi       Float
+  njopBangunan   Float
+
+  tagihan Tagihan[]
+}
+
+model Tagihan {
+  id           Int     @id @default(autoincrement())
+  objekPajakId Int
+  tahun        Int
+  pokok        Float
+  denda        Float
+  status       String  @default("BELUM_BAYAR")
+
+  objekPajak ObjekPajak @relation(fields: [objekPajakId], references: [id])
+  pembayaran Pembayaran[]
+}
+
+model Pembayaran {
+  id                Int       @id @default(autoincrement())
+  tagihanId         Int
+  petugasId         Int
+  tanggalBayar      DateTime  @default(now())
+  buktiUrl          String?
+  metodeBayar       String    @default("Manual ke Petugas")
+  statusVerifikasi  String    @default("PENDING")
+  tanggalVerifikasi DateTime?
+  adminVerifikasiId Int?
+  catatan           String?
+
+  tagihan         Tagihan @relation(fields: [tagihanId], references: [id])
+  petugas         User    @relation("PetugasPembayaran", fields: [petugasId], references: [id])
+  adminVerifikasi User?   @relation("AdminVerifikasi", fields: [adminVerifikasiId], references: [id])
+}
